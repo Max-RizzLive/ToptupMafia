@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Topup Mafia</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --g:#39ff14;
+  --g2:#00cc00;
+  --g3:#004d00;
+  --g4:#001a00;
+  --dark:#030803;
+}
+
+html,body{
+  min-height:100vh;
+  background:#030803;
+  font-family:'Rajdhani',sans-serif;
+  color:#cce8cc;
+  overflow-x:hidden;
+}
+
+/* ===== DEEP BACKGROUND LAYERS ===== */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 0%, #0a1a04 0%, transparent 55%),
+    radial-gradient(ellipse 80% 60% at 15% 50%, #071203 0%, transparent 50%),
+    radial-gradient(ellipse 80% 60% at 85% 50%, #071203 0%, transparent 50%),
+    radial-gradient(ellipse 100% 50% at 50% 100%, #030d03 0%, transparent 60%),
+    #030803;
+  z-index:0;pointer-events:none;
+}
+
+/* ===== CANVAS for smoke/dragon bg ===== */
+#bgCanvas{
+  position:fixed;inset:0;
+  width:100%;height:100%;
+  z-index:1;pointer-events:none;
+  opacity:0.85;
+}
+
+/* ===== CHAIN BORDERS ===== */
+.chain-top,.chain-bottom{
+  position:fixed;left:0;right:0;
+  height:28px;z-index:20;pointer-events:none;
+  display:flex;align-items:center;
+  overflow:hidden;
+}
+.chain-top{top:0;}
+.chain-bottom{bottom:0;}
+.chain-inner{
+  display:flex;gap:0;
+  animation:chainMove 4s linear infinite;
+  white-space:nowrap;
+}
+@keyframes chainMove{from{transform:translateX(0)}to{transform:translateX(-80px)}}
+.chain-link{
+  width:40px;height:22px;flex-shrink:0;
+  border:2.5px solid #1a4a1a;
+  border-radius:11px;
+  background:linear-gradient(180deg,#0d2a0d 0%,#1a3a1a 50%,#0a1a0a 100%);
+  margin-right:-2px;
+  box-shadow:0 0 6px rgba(57,255,20,0.15),inset 0 1px 2px rgba(57,255,20,0.1);
+  position:relative;
+}
+.chain-link::after{
+  content:'';position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  width:6px;height:6px;border-radius:50%;
+  background:#39ff14;opacity:0.3;
+}
+
+/* ===== CHAIN SIDES ===== */
+.chain-left,.chain-right{
+  position:fixed;top:0;bottom:0;
+  width:28px;z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;
+  overflow:hidden;
+}
+.chain-left{left:0;}
+.chain-right{right:0;}
+.chain-inner-v{
+  display:flex;flex-direction:column;gap:0;
+  animation:chainMoveV 4s linear infinite;
+}
+@keyframes chainMoveV{from{transform:translateY(0)}to{transform:translateY(80px)}}
+.chain-link-v{
+  width:22px;height:40px;flex-shrink:0;
+  border:2.5px solid #1a4a1a;
+  border-radius:11px;
+  background:linear-gradient(90deg,#0d2a0d 0%,#1a3a1a 50%,#0a1a0a 100%);
+  margin-bottom:-2px;
+  box-shadow:0 0 6px rgba(57,255,20,0.15),inset 1px 0 2px rgba(57,255,20,0.1);
+  position:relative;
+}
+.chain-link-v::after{
+  content:'';position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  width:6px;height:6px;border-radius:50%;
+  background:#39ff14;opacity:0.3;
+}
+
+/* ===== LAYOUT ===== */
+.page{
+  position:relative;z-index:10;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:50px 40px 60px;
+}
+
+/* ===== BANNER ===== */
+.banner-wrap{
+  width:100%;max-width:780px;
+  border:1px solid rgba(57,255,20,0.25);
+  border-radius:4px;
+  overflow:hidden;
+  margin-bottom:28px;
+  position:relative;
+  box-shadow:
+    0 0 30px rgba(57,255,20,0.12),
+    0 0 80px rgba(0,80,0,0.3);
+  animation:bannerPulse 4s ease-in-out infinite;
+}
+@keyframes bannerPulse{
+  0%,100%{box-shadow:0 0 30px rgba(57,255,20,0.12),0 0 80px rgba(0,80,0,0.3);}
+  50%{box-shadow:0 0 50px rgba(57,255,20,0.22),0 0 120px rgba(0,80,0,0.45);}
+}
+.banner-wrap img{width:100%;display:block;}
+.banner-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(0deg,rgba(3,8,3,0.4) 0%,transparent 40%,transparent 60%,rgba(3,8,3,0.2) 100%);
+  pointer-events:none;
+}
+
+/* ===== MAIN CARD ===== */
+.card{
+  width:100%;max-width:780px;
+  background:rgba(4,12,4,0.88);
+  border:1px solid rgba(57,255,20,0.2);
+  border-radius:6px;
+  padding:38px 44px 34px;
+  position:relative;
+  overflow:hidden;
+  backdrop-filter:blur(20px);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.8),
+    0 20px 60px rgba(0,0,0,0.8),
+    inset 0 0 80px rgba(0,0,0,0.5);
+}
+
+/* card scanlines */
+.card::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent 0px,transparent 3px,
+    rgba(57,255,20,0.015) 3px,rgba(57,255,20,0.015) 4px
+  );
+  pointer-events:none;z-index:0;
+}
+
+/* green glow from bottom */
+.card::after{
+  content:'';position:absolute;
+  bottom:-40px;left:50%;transform:translateX(-50%);
+  width:80%;height:80px;
+  background:radial-gradient(ellipse,rgba(57,255,20,0.1) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* corner brackets */
+.bracket{position:absolute;width:24px;height:24px;}
+.bracket-tl{top:10px;left:10px;border-top:2px solid var(--g2);border-left:2px solid var(--g2);}
+.bracket-tr{top:10px;right:10px;border-top:2px solid var(--g2);border-right:2px solid var(--g2);}
+.bracket-bl{bottom:10px;left:10px;border-bottom:2px solid var(--g2);border-left:2px solid var(--g2);}
+.bracket-br{bottom:10px;right:10px;border-bottom:2px solid var(--g2);border-right:2px solid var(--g2);}
+
+.card-inner{position:relative;z-index:1;}
+
+/* ===== HEADER ===== */
+.hdr{display:flex;align-items:center;gap:18px;margin-bottom:22px;}
+
+.tm-shield{
+  width:62px;height:68px;flex-shrink:0;
+  position:relative;
+  filter:drop-shadow(0 0 12px rgba(57,255,20,0.5));
+  animation:shieldPulse 3s ease-in-out infinite;
+}
+@keyframes shieldPulse{
+  0%,100%{filter:drop-shadow(0 0 12px rgba(57,255,20,0.5));}
+  50%{filter:drop-shadow(0 0 24px rgba(57,255,20,0.9));}
+}
+.tm-shield svg{width:100%;height:100%;}
+
+.hdr-text{}
+.merchant-tag{
+  display:inline-block;
+  font-size:10px;letter-spacing:4px;text-transform:uppercase;
+  color:rgba(57,255,20,0.5);
+  border:1px solid rgba(57,255,20,0.2);
+  padding:2px 10px;border-radius:2px;
+  margin-bottom:6px;
+  background:rgba(57,255,20,0.04);
+}
+.main-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(36px,6vw,56px);
+  line-height:0.9;
+  color:var(--g);
+  text-shadow:
+    0 0 10px rgba(57,255,20,0.8),
+    0 0 30px rgba(57,255,20,0.4),
+    0 0 60px rgba(57,255,20,0.2);
+  animation:titleGlitch 8s infinite;
+}
+@keyframes titleGlitch{
+  0%,89%,100%{
+    text-shadow:0 0 10px rgba(57,255,20,0.8),0 0 30px rgba(57,255,20,0.4),0 0 60px rgba(57,255,20,0.2);
+    transform:none;
+  }
+  90%{transform:translate(-2px,0);text-shadow:-2px 0 #ff003c,2px 0 #0033ff,0 0 10px rgba(57,255,20,0.8);}
+  91%{transform:translate(2px,0);text-shadow:2px 0 #ff003c,-2px 0 #0033ff,0 0 10px rgba(57,255,20,0.8);}
+  92%{transform:none;text-shadow:0 0 10px rgba(57,255,20,0.8),0 0 30px rgba(57,255,20,0.4);}
+}
+.rizz-sub{
+  font-size:12px;letter-spacing:2px;
+  color:rgba(57,255,20,0.4);
+  text-transform:uppercase;
+  margin-top:4px;
+}
+
+/* ===== DIVIDER ===== */
+.divider{
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(57,255,20,0.3),rgba(57,255,20,0.6),rgba(57,255,20,0.3),transparent);
+  margin:20px 0;
+  position:relative;
+}
+.divider::after{
+  content:'◆';
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  color:var(--g2);font-size:10px;
+  background:rgba(4,12,4,0.95);
+  padding:0 8px;
+  text-shadow:0 0 8px var(--g);
+}
+
+/* ===== INFO GRID ===== */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:14px;
+  margin-bottom:26px;
+}
+@media(max-width:560px){
+  .grid{grid-template-columns:1fr;}
+  .page{padding:50px 18px 60px;}
+  .card{padding:28px 20px 24px;}
+}
+
+.info-box{
+  background:rgba(0,0,0,0.45);
+  border:1px solid rgba(57,255,20,0.15);
+  border-radius:4px;
+  padding:16px 18px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.3s,transform 0.3s;
+}
+.info-box:hover{
+  border-color:rgba(57,255,20,0.45);
+  transform:translateY(-2px);
+}
+/* animated left accent bar */
+.info-box::before{
+  content:'';
+  position:absolute;top:0;left:0;
+  width:3px;height:0;
+  background:linear-gradient(180deg,transparent,var(--g2),transparent);
+  animation:barGrow 2s ease forwards;
+  animation-delay:var(--d,0s);
+}
+@keyframes barGrow{to{height:100%;}}
+
+.info-box .lbl{
+  font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(57,255,20,0.35);
+  margin-bottom:6px;
+}
+.info-box .val{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(22px,3vw,30px);
+  color:var(--g);
+  line-height:1;
+  text-shadow:0 0 10px rgba(57,255,20,0.5);
+}
+.info-box .unit{
+  font-size:12px;
+  color:rgba(57,255,20,0.45);
+  font-family:'Rajdhani',sans-serif;
+  letter-spacing:1px;
+  margin-top:2px;
+}
+.info-box .ico{
+  position:absolute;bottom:10px;right:12px;
+  font-size:22px;opacity:0.12;
+  animation:iconFloat 3s ease-in-out infinite;
+  animation-delay:var(--d,0s);
+}
+@keyframes iconFloat{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-4px);}
+}
+/* entry animation */
+.info-box{
+  opacity:0;
+  animation:boxEntry 0.6s ease forwards;
+  animation-delay:var(--d,0s);
+}
+@keyframes boxEntry{
+  from{opacity:0;transform:translateY(16px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ===== WHATSAPP BUTTON ===== */
+.wa-wrap{position:relative;}
+
+.wa-btn{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  width:100%;padding:17px 28px;
+  background:linear-gradient(135deg,#0a5c22 0%,#128c3e 40%,#25d366 100%);
+  border:none;border-radius:5px;
+  color:#fff;
+  font-family:'Bebas Neue',cursive;
+  font-size:20px;letter-spacing:2.5px;
+  text-decoration:none;cursor:pointer;
+  position:relative;overflow:hidden;
+  box-shadow:
+    0 4px 20px rgba(37,211,102,0.4),
+    0 0 40px rgba(37,211,102,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  transition:transform 0.2s,box-shadow 0.2s;
+  animation:waPulse 3s ease-in-out infinite;
+}
+@keyframes waPulse{
+  0%,100%{box-shadow:0 4px 20px rgba(37,211,102,0.4),0 0 40px rgba(37,211,102,0.15),inset 0 1px 0 rgba(255,255,255,0.1);}
+  50%{box-shadow:0 4px 30px rgba(37,211,102,0.6),0 0 70px rgba(37,211,102,0.25),inset 0 1px 0 rgba(255,255,255,0.1);}
+}
+.wa-btn:hover{transform:translateY(-3px);box-shadow:0 8px 35px rgba(37,211,102,0.55),0 0 80px rgba(37,211,102,0.25),inset 0 1px 0 rgba(255,255,255,0.15);}
+.wa-btn:active{transform:translateY(0);}
+
+/* shimmer sweep */
+.wa-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,0.15) 50%,transparent 70%);
+  transform:translateX(-120%);
+  animation:shimmer 3s ease-in-out infinite;
+  animation-delay:1s;
+}
+@keyframes shimmer{0%{transform:translateX(-120%);}30%,100%{transform:translateX(120%);}}
+
+.wa-ico{width:26px;height:26px;fill:#fff;flex-shrink:0;filter:drop-shadow(0 0 4px rgba(255,255,255,0.4));}
+
+.phone-badge{
+  margin-top:10px;
+  text-align:center;
+  font-size:13px;
+  color:rgba(57,255,20,0.35);
+  letter-spacing:3px;
+}
+
+/* ===== FLOATING PARTICLES ===== */
+#particles{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+.pt{
+  position:absolute;
+  border-radius:50%;
+  background:var(--g);
+  animation:ptFloat var(--dur) linear var(--dl) infinite;
+  opacity:0;
+  bottom:-10px;
+  left:var(--x);
+  width:var(--s);height:var(--s);
+}
+@keyframes ptFloat{
+  0%{opacity:0;transform:translateY(0) scale(1);}
+  10%{opacity:0.7;}
+  80%{opacity:0.2;}
+  100%{opacity:0;transform:translateY(-100vh) scale(0.2);}
+}
+
+/* ===== EMBER SPARKS ===== */
+.spark{
+  position:absolute;
+  width:3px;height:8px;
+  background:linear-gradient(180deg,var(--g),transparent);
+  border-radius:2px;
+  animation:sparkFly var(--dur) ease var(--dl) infinite;
+  opacity:0;
+  bottom:30%;
+  left:var(--x);
+  transform-origin:bottom center;
+}
+@keyframes sparkFly{
+  0%{opacity:0;transform:rotate(var(--rot)) translateY(0);}
+  20%{opacity:1;}
+  100%{opacity:0;transform:rotate(var(--rot)) translateY(-200px);}
+}
+</style>
+</head>
+<body>
+
+<!-- Chains -->
+<div class="chain-top"><div class="chain-inner" id="chainTop"></div></div>
+<div class="chain-bottom"><div class="chain-inner" id="chainBot"></div></div>
+<div class="chain-left"><div class="chain-inner-v" id="chainL"></div></div>
+<div class="chain-right"><div class="chain-inner-v" id="chainR"></div></div>
+
+<!-- Background canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Particles -->
+<div id="particles"></div>
+
+<!-- Page -->
+<div class="page">
+
+  <!-- Banner -->
+  <div class="banner-wrap">
+    <img src="1780626651517_image.png" alt="Topup Mafia Banner"
+         onerror="this.style.display='none'"/>
+    <div class="banner-overlay"></div>
+  </div>
+
+  <!-- Card -->
+  <div class="card">
+    <div class="bracket bracket-tl"></div>
+    <div class="bracket bracket-tr"></div>
+    <div class="bracket bracket-bl"></div>
+    <div class="bracket bracket-br"></div>
+
+    <div class="card-inner">
+
+      <!-- Header -->
+      <div class="hdr">
+        <div class="tm-shield">
+          <svg viewBox="0 0 62 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M31 2L58 12V36C58 50 46 62 31 66C16 62 4 50 4 36V12L31 2Z"
+                  fill="rgba(0,30,0,0.9)" stroke="#39ff14" stroke-width="1.5"/>
+            <path d="M31 8L52 16V36C52 47.5 43 57.5 31 61C19 57.5 10 47.5 10 36V16L31 8Z"
+                  fill="rgba(0,20,0,0.5)" stroke="rgba(57,255,20,0.3)" stroke-width="1"/>
+            <!-- crown -->
+            <path d="M22 26L25 20L31 24L37 20L40 26L38 28H24L22 26Z" fill="#39ff14" opacity="0.9"/>
+            <!-- TM text -->
+            <text x="31" y="44" text-anchor="middle" font-family="'Bebas Neue',cursive"
+                  font-size="14" fill="#39ff14" font-weight="bold">TM</text>
+            <line x1="24" y1="29" x2="38" y2="29" stroke="#39ff14" stroke-width="1" opacity="0.5"/>
+          </svg>
+        </div>
+        <div class="hdr-text">
+          <div class="merchant-tag">✦ Merchant / Coin Seller ✦</div>
+          <div class="main-title">TOPUP MAFIA</div>
+          <div class="rizz-sub">Merchant of Rizz Live</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Info Grid -->
+      <div class="grid">
+        <div class="info-box" style="--d:0.1s">
+          <div class="lbl">Seller Name</div>
+          <div class="val">TOPUP<br>MAFIA</div>
+          <div class="unit">Verified Dealer</div>
+          <div class="ico">👑</div>
+        </div>
+        <div class="info-box" style="--d:0.25s">
+          <div class="lbl">Coins Rate</div>
+          <div class="val">33,000</div>
+          <div class="unit">Per Million</div>
+          <div class="ico">🪙</div>
+        </div>
+        <div class="info-box" style="--d:0.4s">
+          <div class="lbl">Withdraw Rate</div>
+          <div class="val">280</div>
+          <div class="unit">PKR</div>
+          <div class="ico">💸</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- WhatsApp -->
+      <div class="wa-wrap">
+        <a class="wa-btn" href="https://wa.me/923398557934" target="_blank" rel="noopener">
+          <svg class="wa-ico" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+          </svg>
+          Chat on WhatsApp — 03398557934
+        </a>
+        <div class="phone-badge">⚡ FAST · TRUSTED · 24/7 AVAILABLE</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Chains ──
+function makeChain(id,count){
+  const el=document.getElementById(id);
+  for(let i=0;i<count;i++){
+    const d=document.createElement('div');
+    d.className='chain-link';
+    el.appendChild(d);
+  }
+}
+function makeChainV(id,count){
+  const el=document.getElementById(id);
+  for(let i=0;i<count;i++){
+    const d=document.createElement('div');
+    d.className='chain-link-v';
+    el.appendChild(d);
+  }
+}
+makeChain('chainTop',40);makeChain('chainBot',40);
+makeChainV('chainL',30);makeChainV('chainR',30);
+
+// ── Particles ──
+const pCont=document.getElementById('particles');
+for(let i=0;i<50;i++){
+  const p=document.createElement('div');
+  p.className='pt';
+  const s=(Math.random()*3+1)+'px';
+  p.style.cssText=`--x:${Math.random()*100}vw;--dur:${5+Math.random()*12}s;--dl:${Math.random()*8}s;--s:${s};`;
+  pCont.appendChild(p);
+}
+
+// Sparks
+for(let i=0;i<20;i++){
+  const s=document.createElement('div');
+  s.className='spark';
+  s.style.cssText=`--x:${Math.random()*100}vw;--dur:${1.5+Math.random()*2}s;--dl:${Math.random()*6}s;--rot:${(Math.random()-0.5)*60}deg;`;
+  pCont.appendChild(s);
+}
+
+// ── Canvas background: smoke + dragon silhouette ──
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+let W,H;
+const smokes=[];
+const NUM_SMOKE=18;
+
+function resize(){
+  W=canvas.width=window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener('resize',resize);
+
+class Smoke{
+  constructor(){this.reset(true);}
+  reset(init=false){
+    this.x=Math.random()*W;
+    this.y=init?Math.random()*H:H+80;
+    this.r=60+Math.random()*120;
+    this.opacity=0;
+    this.targetOpacity=0.04+Math.random()*0.07;
+    this.vx=(Math.random()-0.5)*0.3;
+    this.vy=-(0.2+Math.random()*0.5);
+    this.vr=0.2+Math.random()*0.3;
+    this.hue=Math.random()<0.7?120:130;
+    this.color=`hsla(${this.hue},100%,${10+Math.random()*15}%,`;
+  }
+  update(){
+    this.x+=this.vx;
+    this.y+=this.vy;
+    this.r+=this.vr;
+    if(this.y<-this.r*2)this.reset();
+    if(this.opacity<this.targetOpacity)this.opacity+=0.001;
+    else this.opacity-=0.0005;
+    if(this.opacity<=0)this.reset();
+  }
+  draw(){
+    const g=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r);
+    g.addColorStop(0,this.color+(this.opacity)+')');
+    g.addColorStop(0.5,this.color+(this.opacity*0.5)+')');
+    g.addColorStop(1,this.color+'0)');
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=g;
+    ctx.fill();
+  }
+}
+
+for(let i=0;i<NUM_SMOKE;i++) smokes.push(new Smoke());
+
+// Dragon silhouette points (large coiled dragon)
+function drawDragon(t){
+  ctx.save();
+  const cx=W*0.72, cy=H*0.42;
+  const scale=Math.min(W,H)*0.45;
+  ctx.globalAlpha=0.06+Math.sin(t*0.3)*0.015;
+
+  // Outer glow
+  const grd=ctx.createRadialGradient(cx,cy,scale*0.1,cx,cy,scale*0.8);
+  grd.addColorStop(0,'rgba(57,255,20,0.12)');
+  grd.addColorStop(0.5,'rgba(0,100,0,0.06)');
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.beginPath();ctx.arc(cx,cy,scale*0.8,0,Math.PI*2);
+  ctx.fillStyle=grd;ctx.fill();
+
+  // Body coil
+  ctx.strokeStyle='rgba(57,255,20,0.15)';
+  ctx.lineWidth=scale*0.06;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  const coils=4;
+  for(let i=0;i<=200;i++){
+    const prog=i/200;
+    const angle=(prog*coils*Math.PI*2)+t*0.4;
+    const r=scale*(0.15+prog*0.55);
+    const x=cx+Math.cos(angle)*r;
+    const y=cy+Math.sin(angle)*r*0.65;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Head glow
+  const headAngle=(t*0.4)%(Math.PI*2);
+  const headR=scale*0.7;
+  const hx=cx+Math.cos(headAngle)*headR;
+  const hy=cy+Math.sin(headAngle)*headR*0.65;
+  const headGlow=ctx.createRadialGradient(hx,hy,0,hx,hy,scale*0.12);
+  headGlow.addColorStop(0,'rgba(57,255,20,0.4)');
+  headGlow.addColorStop(1,'rgba(57,255,20,0)');
+  ctx.beginPath();ctx.arc(hx,hy,scale*0.12,0,Math.PI*2);
+  ctx.fillStyle=headGlow;ctx.fill();
+
+  // Eyes
+  ctx.globalAlpha=0.6+Math.sin(t*2)*0.2;
+  ctx.fillStyle='rgba(57,255,20,0.8)';
+  ctx.beginPath();ctx.arc(hx-scale*0.025,hy-scale*0.01,scale*0.012,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(hx+scale*0.025,hy-scale*0.01,scale*0.012,0,Math.PI*2);ctx.fill();
+
+  ctx.restore();
+}
+
+// Figure / silhouette on left
+function drawFigure(t){
+  ctx.save();
+  const fx=W*0.18, fy=H*0.55;
+  const fh=H*0.45;
+  ctx.globalAlpha=0.07+Math.sin(t*0.5)*0.02;
+  ctx.strokeStyle='rgba(57,255,20,0.3)';
+  ctx.lineWidth=2;
+  // body
+  ctx.beginPath();
+  ctx.moveTo(fx,fy-fh);
+  ctx.lineTo(fx,fy);
+  // coat
+  ctx.moveTo(fx-fh*0.3,fy-fh*0.5);
+  ctx.lineTo(fx+fh*0.3,fy-fh*0.5);
+  ctx.moveTo(fx-fh*0.3,fy-fh*0.5);
+  ctx.lineTo(fx-fh*0.4,fy+fh*0.1);
+  ctx.moveTo(fx+fh*0.3,fy-fh*0.5);
+  ctx.lineTo(fx+fh*0.4,fy+fh*0.1);
+  // hat brim
+  ctx.moveTo(fx-fh*0.2,fy-fh);
+  ctx.lineTo(fx+fh*0.2,fy-fh);
+  ctx.moveTo(fx-fh*0.1,fy-fh);
+  ctx.lineTo(fx-fh*0.1,fy-fh*1.15);
+  ctx.lineTo(fx+fh*0.1,fy-fh*1.15);
+  ctx.lineTo(fx+fh*0.1,fy-fh);
+  ctx.stroke();
+
+  // hand glow (fire orb)
+  const gx=fx+fh*0.42+Math.sin(t)*8;
+  const gy=fy-fh*0.35+Math.cos(t*1.3)*5;
+  const orbGlow=ctx.createRadialGradient(gx,gy,0,gx,gy,fh*0.1);
+  orbGlow.addColorStop(0,'rgba(57,255,20,0.5)');
+  orbGlow.addColorStop(1,'rgba(57,255,20,0)');
+  ctx.globalAlpha=0.35+Math.sin(t*2)*0.1;
+  ctx.beginPath();ctx.arc(gx,gy,fh*0.1,0,Math.PI*2);
+  ctx.fillStyle=orbGlow;ctx.fill();
+  ctx.restore();
+}
+
+// Horizontal green fog bands
+function drawFog(t){
+  ctx.save();
+  const bands=[
+    {y:H*0.3+Math.sin(t*0.2)*20,h:H*0.08,a:0.04},
+    {y:H*0.6+Math.sin(t*0.15)*15,h:H*0.06,a:0.03},
+  ];
+  bands.forEach(b=>{
+    const g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+    g.addColorStop(0,'rgba(0,60,0,0)');
+    g.addColorStop(0.5,`rgba(0,80,0,${b.a})`);
+    g.addColorStop(1,'rgba(0,60,0,0)');
+    ctx.fillStyle=g;
+    ctx.fillRect(0,b.y,W,b.h);
+  });
+  ctx.restore();
+}
+
+let t=0;
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  t+=0.008;
+  smokes.forEach(s=>{s.update();s.draw();});
+  drawFog(t);
+  drawDragon(t);
+  drawFigure(t);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
